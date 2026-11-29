@@ -66,8 +66,7 @@ shl_string shl_string_strdup(shl_string string, bool cap_is_len);
 bool shl_string_reserve(shl_string* string, size_t capacity);
 // Shrinking capacity to the current length.
 bool shl_string_tighten(shl_string* string);
-// Sets the length to zero, keeping the capacity.
-bool shl_string_clear(shl_string* string);
+bool shl_string_clear(shl_string* string, bool keepCapacity);
 
 // Append csting to shl_string
 bool shl_string_append(shl_string* string, const char* text, shl_string_growth* growth);
@@ -88,8 +87,6 @@ bool shl_string_holds(shl_string string, const char* needle);
 
 // Get alternative version of shl_string where shl_string doesn't exist :0
 const char* shl_string_cstr(shl_string string);
-// Fast strlen()(reads metadata)
-bool shl_string_hollow(shl_string string);
 
 // Strcpy
 bool shl_string_set(shl_string* string, const char* text);
@@ -153,7 +150,7 @@ shl_string shl_string_create(const char* contents, size_t* size) {
 		return shl_string_empty();
 	}
 
-	size_t* alloc = malloc(strerSize + (2 * sizeof(size_t)) + sizeof(char));
+	size_t* alloc = (size_t*)malloc(strerSize + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return shl_string_empty(); }
 	string.data = (char*)alloc + (2 * sizeof(size_t));
 
@@ -186,7 +183,7 @@ shl_string shl_string_strdup(shl_string string, bool cap_is_len) {
 		errno = EOVERFLOW;
 		return shl_string_empty();
 	}
-	size_t* alloc = malloc(capacity + (2 * sizeof(size_t)) + sizeof(char));
+	size_t* alloc = (size_t*)malloc(capacity + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return shl_string_empty(); }
 	char* alloStr = (char*)alloc + (2 * sizeof(size_t));
 	memset(alloStr, '\0', capacity + 1);
@@ -210,9 +207,67 @@ shl_string shl_string_strdup(shl_string string, bool cap_is_len) {
 	return result;
 }
 
-bool shl_string_reserve(shl_string* string, size_t capacity);
-bool shl_string_tighten(shl_string* string);
-bool shl_string_clear(shl_string* string);
+bool shl_string_reserve(shl_string* string, size_t capacity) {
+	if(!string || !string->length || *string->length > capacity) { errno = EINVAL; return false; }
+
+	if(capacity > SIZE_MAX - (2 * sizeof(size_t)) - sizeof(char)) { errno = EOVERFLOW; return false; }
+
+	size_t* alloc = realloc((size_t*)string->capacity, capacity + (2 * sizeof(size_t)) + sizeof(char));
+	if(!alloc) { errno = ENOMEM; return false; }
+
+	alloc[0] = capacity;
+
+	string->data = (char*)alloc + (2 * sizeof(size_t));
+	string->length = &alloc[1];
+	string->capacity = alloc;
+
+	return true;
+}
+
+bool shl_string_tighten(shl_string* string) {
+	if(!string || !string->length) { errno = EINVAL; return false; }
+	if(!string->capacity || *string->length == *string->capacity) { return true; }
+	if(*string->length > SIZE_MAX - (2 * sizeof(size_t)) - sizeof(char)) { errno = EOVERFLOW; return false; }
+
+	size_t* alloc = (size_t*)realloc((void*)string->capacity, *string->length + (2 * sizeof(size_t)) + sizeof(char));
+	if(!alloc) { errno = ENOMEM; return false; }
+
+	alloc[0] = *string->length;
+	alloc[1] = *string->length;
+
+	string->data = (char*)alloc + (2 * sizeof(size_t));
+	string->length = &alloc[1];
+	string->capacity = alloc;
+
+	return true;
+}
+
+bool shl_string_clear(shl_string* string, bool keepCapacity) {
+	if(!string) { errno = EINVAL; return false; }
+	if(!string->capacity) { return true; }
+
+	if(!keepCapacity) {
+		size_t* alloc = (size_t*)realloc((void*)string->capacity, (2 * sizeof(size_t)) + sizeof(char));
+		if(!alloc) { errno = ENOMEM; return false; }
+		alloc[0] = 0;
+		alloc[1] = 0;
+
+		string->data = (char*)alloc + (2 * sizeof(size_t));
+		string->length = &alloc[1];
+		string->capacity = alloc;
+	}
+	else {
+		if(!string->data) {
+			errno = EINVAL;
+			return false;
+		}
+		*(size_t*)string->length = 0;
+	}
+
+	string->data[0] = '\0';
+
+	return true;
+}
 
 bool shl_string_append(shl_string* string, const char* text, shl_string_growth* growth);
 bool shl_string_append_char(shl_string* string, char character, shl_string_growth* growth);

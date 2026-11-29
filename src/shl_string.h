@@ -229,11 +229,12 @@ bool shl_string_tighten(shl_string* string) {
 	if(!string->capacity || *string->length == *string->capacity) { return true; }
 	if(*string->length > SIZE_MAX - (2 * sizeof(size_t)) - sizeof(char)) { errno = EOVERFLOW; return false; }
 
-	size_t* alloc = (size_t*)realloc((void*)string->capacity, *string->length + (2 * sizeof(size_t)) + sizeof(char));
+	size_t length = *string->length;
+	size_t* alloc = (size_t*)realloc((void*)string->capacity, length + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return false; }
 
-	alloc[0] = *string->length;
-	alloc[1] = *string->length;
+	alloc[0] = length;
+	alloc[1] = length;
 
 	string->data = (char*)alloc + (2 * sizeof(size_t));
 	string->length = &alloc[1];

@@ -69,7 +69,7 @@ bool shl_string_tighten(shl_string* string);
 bool shl_string_clear(shl_string* string, bool keepCapacity);
 
 // Append csting to shl_string
-bool shl_string_append(shl_string* string, const char* text, shl_string_growth* growth);
+bool shl_string_append(shl_string* string, const char* text, size_t* size, shl_string_growth* growth);
 // Append char to shl_string
 bool shl_string_append_char(shl_string* string, char character, shl_string_growth* growth);
 // Append shl_string to shl_string
@@ -126,7 +126,6 @@ bool shl_string_trim(shl_string* string);
 
 #include <errno.h>
 #include <string.h>
-#include <stdint.h>
 #include <stdlib.h>
 
 static shl_string shl_string_empty(void) {
@@ -144,11 +143,6 @@ shl_string shl_string_create(const char* contents, size_t* size) {
 		if(strerSize > available) { strerSize = available; }
 	}
 	size_t strerLen = strerSize / sizeof(char);
-
-	if(strerSize > SIZE_MAX - (2 * sizeof(size_t)) - sizeof(char)) {
-		errno = EOVERFLOW;
-		return shl_string_empty();
-	}
 
 	size_t* alloc = (size_t*)malloc(strerSize + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return shl_string_empty(); }
@@ -179,10 +173,6 @@ void shl_string_free(shl_string* string) {
 shl_string shl_string_strdup(shl_string string, bool cap_is_len) {
 	if(!string.data || !string.capacity || !string.length || *string.length > *string.capacity) { errno = EINVAL; return shl_string_empty(); }
 	size_t capacity = cap_is_len ? *string.length : *string.capacity;
-	if(capacity > SIZE_MAX - (2 * sizeof(size_t)) - sizeof(char)) {
-		errno = EOVERFLOW;
-		return shl_string_empty();
-	}
 	size_t* alloc = (size_t*)malloc(capacity + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return shl_string_empty(); }
 	char* alloStr = (char*)alloc + (2 * sizeof(size_t));
@@ -210,8 +200,6 @@ shl_string shl_string_strdup(shl_string string, bool cap_is_len) {
 bool shl_string_reserve(shl_string* string, size_t capacity) {
 	if(!string || !string->length || *string->length > capacity) { errno = EINVAL; return false; }
 
-	if(capacity > SIZE_MAX - (2 * sizeof(size_t)) - sizeof(char)) { errno = EOVERFLOW; return false; }
-
 	size_t* alloc = realloc((size_t*)string->capacity, capacity + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return false; }
 
@@ -227,7 +215,6 @@ bool shl_string_reserve(shl_string* string, size_t capacity) {
 bool shl_string_tighten(shl_string* string) {
 	if(!string || !string->length) { errno = EINVAL; return false; }
 	if(!string->capacity || *string->length == *string->capacity) { return true; }
-	if(*string->length > SIZE_MAX - (2 * sizeof(size_t)) - sizeof(char)) { errno = EOVERFLOW; return false; }
 
 	size_t length = *string->length;
 	size_t* alloc = (size_t*)realloc((void*)string->capacity, length + (2 * sizeof(size_t)) + sizeof(char));
@@ -270,8 +257,75 @@ bool shl_string_clear(shl_string* string, bool keepCapacity) {
 	return true;
 }
 
-bool shl_string_append(shl_string* string, const char* text, shl_string_growth* growth);
-bool shl_string_append_char(shl_string* string, char character, shl_string_growth* growth);
+bool shl_string_append(shl_string* string, const char* text, size_t* size, shl_string_growth* growth) {
+	if(!string || !text || !string->capacity || !string->length) { errno = EINVAL; return false; }
+
+	shl_string_growth gr = growth ? *growth : string->growth;
+	size_t sizer = size ? *size : strlen(text);
+
+	if(sizer + *string->length > *string->capacity) {
+		size_t new_cap = 0;
+		
+		switch(gr) {
+			case SHL_STRING_GROW_STEP: {
+				new_cap = *string->capacity + sizer;
+				break;
+			}
+			case SHL_STRING_GROW_LEAP: {
+shl_string_append_growth_switch_leap_redo:
+				new_cap = *string->capacity * 2;
+				if(sizer + *string->length > *string->capacity) { goto shl_string_append_growth_switch_leap_redo; }
+				break;
+			}
+		}
+
+		if(!shl_string_reserve(string, new_cap)) {
+			return false;
+		}
+	}
+
+	size_t i = 0;
+	while(i < sizer) {
+		string->data[i + *string->length] = text[0];
+		i++;
+	}
+	*(size_t*)string->length = *string->length + i;
+	string->data[*string->length] = '\0';
+	
+	return true;
+}
+
+bool shl_string_append_char(shl_string* string, char character, shl_string_growth* growth) {
+	if(!string || !string->capacity || !string->length) { errno = EINVAL; return false; }
+
+	shl_string_growth gr = growth ? *growth : string->growth;
+
+	if(*string->length + 1 > *string->capacity) {
+		size_t new_cap = 0;
+		
+		switch(gr) {
+			case SHL_STRING_GROW_STEP: {
+				new_cap = *string->capacity + 1;
+				break;
+			}
+			case SHL_STRING_GROW_LEAP: {
+				new_cap = *string->capacity * 2;
+				break;
+			}
+		}
+
+		if(!shl_string_reserve(string, new_cap)) {
+			return false;
+		}
+	}
+
+	string->data[*string->length] = character;
+	*(size_t*)string->length = *string->length + 1;
+	string->data[*string->length] = '\0';
+	
+	return true;
+}
+
 bool shl_string_appends(shl_string* string, shl_string source, shl_string_growth* growth);
 
 bool shl_string_splice(shl_string* string, size_t index, const char* text);

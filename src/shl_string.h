@@ -76,7 +76,7 @@ bool shl_string_append_char(shl_string* string, char character, shl_string_growt
 bool shl_string_appends(shl_string* string, shl_string source, shl_string_growth* growth);
 
 // Insert cstring to index
-bool shl_string_splice(shl_string* string, size_t index, const char* text);
+bool shl_string_insert(shl_string* string, size_t index, const char* text);
 // Delete count chars from index
 bool shl_string_scrub(shl_string* string, size_t index, size_t count);
 
@@ -326,9 +326,12 @@ bool shl_string_append_char(shl_string* string, char character, shl_string_growt
 	return true;
 }
 
-bool shl_string_appends(shl_string* string, shl_string source, shl_string_growth* growth);
+bool shl_string_appends(shl_string* string, shl_string source, shl_string_growth* growth) {
+	if(!shl_string_append(string, source.data, (size_t*)source.length, growth)) { return false; }
+	return true;
+}
 
-bool shl_string_splice(shl_string* string, size_t index, const char* text);
+bool shl_string_insert(shl_string* string, size_t index, const char* text);
 bool shl_string_scrub(shl_string* string, size_t index, size_t count);
 
 bool shl_string_equals(shl_string string, const char* text);

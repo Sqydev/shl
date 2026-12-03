@@ -69,11 +69,17 @@ bool shl_string_tighten(shl_string* string);
 bool shl_string_clear(shl_string* string, bool keepCapacity);
 
 // Append csting to shl_string
-bool shl_string_append(shl_string* string, const char* text, size_t* size, shl_string_growth* growth);
+bool shl_string_append(shl_string* string, const char* text, size_t* size);
 // Append char to shl_string
-bool shl_string_append_char(shl_string* string, char character, shl_string_growth* growth);
+bool shl_string_appendc(shl_string* string, char character);
 // Append shl_string to shl_string
-bool shl_string_appends(shl_string* string, shl_string source, shl_string_growth* growth);
+bool shl_string_appends(shl_string* string, shl_string source);
+// Append csting to shl_string
+bool shl_string_append_growth(shl_string* string, const char* text, size_t* size, shl_string_growth growth);
+// Append char to shl_string
+bool shl_string_appendc_growth(shl_string* string, char character, shl_string_growth growth);
+// Append shl_string to shl_string
+bool shl_string_appends_growth(shl_string* string, shl_string source, shl_string_growth growth);
 
 // Insert cstring to index
 bool shl_string_insert(shl_string* string, size_t index, const char* text);
@@ -257,23 +263,26 @@ bool shl_string_clear(shl_string* string, bool keepCapacity) {
 	return true;
 }
 
-bool shl_string_append(shl_string* string, const char* text, size_t* size, shl_string_growth* growth) {
+bool shl_string_append(shl_string* string, const char* text, size_t* size) { return shl_string_append_growth(string, text, size, string->growth); }
+bool shl_string_appendc(shl_string* string, char character) { return shl_string_appendc_growth(string, character, string->growth); }
+bool shl_string_appends(shl_string* string, shl_string source) { return shl_string_appends_growth(string, source, string->growth); }
+
+bool shl_string_append_growth(shl_string* string, const char* text, size_t* size, shl_string_growth growth) {
 	if(!string || !text || !string->capacity || !string->length) { errno = EINVAL; return false; }
 
-	shl_string_growth gr = growth ? *growth : string->growth;
 	size_t sizer = size ? *size : strlen(text);
 
 	if(sizer + *string->length > *string->capacity) {
 		size_t new_cap = 0;
 		
-		switch(gr) {
+		switch(growth) {
 			case SHL_STRING_GROW_STEP: {
 				new_cap = *string->capacity + sizer;
 				break;
 			}
 			case SHL_STRING_GROW_LEAP: {
 shl_string_append_growth_switch_leap_redo:
-				new_cap = *string->capacity * 2;
+				new_cap = *string->capacity != 0 ? (*string->capacity + sizer) * 2 : sizer;
 				if(sizer + *string->length > *string->capacity) { goto shl_string_append_growth_switch_leap_redo; }
 				break;
 			}
@@ -295,21 +304,19 @@ shl_string_append_growth_switch_leap_redo:
 	return true;
 }
 
-bool shl_string_append_char(shl_string* string, char character, shl_string_growth* growth) {
+bool shl_string_appendc_growth(shl_string* string, char character, shl_string_growth growth) {
 	if(!string || !string->capacity || !string->length) { errno = EINVAL; return false; }
-
-	shl_string_growth gr = growth ? *growth : string->growth;
 
 	if(*string->length + 1 > *string->capacity) {
 		size_t new_cap = 0;
 		
-		switch(gr) {
+		switch(growth) {
 			case SHL_STRING_GROW_STEP: {
 				new_cap = *string->capacity + 1;
 				break;
 			}
 			case SHL_STRING_GROW_LEAP: {
-				new_cap = *string->capacity * 2;
+				new_cap = *string->capacity != 0 ? *string->capacity * 2 : 1;
 				break;
 			}
 		}
@@ -326,8 +333,8 @@ bool shl_string_append_char(shl_string* string, char character, shl_string_growt
 	return true;
 }
 
-bool shl_string_appends(shl_string* string, shl_string source, shl_string_growth* growth) {
-	if(!shl_string_append(string, source.data, (size_t*)source.length, growth)) { return false; }
+bool shl_string_appends_growth(shl_string* string, shl_string source, shl_string_growth growth) {
+	if(!shl_string_append_growth(string, source.data, (size_t*)source.length, growth)) { return false; }
 	return true;
 }
 

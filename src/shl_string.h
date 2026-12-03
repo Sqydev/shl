@@ -49,6 +49,10 @@ typedef enum shl_string_growth {
 	SHL_STRING_GROW_STEP,
 } shl_string_growth;
 
+// Pass this as the size to measure the contents with strlen.
+// SIZE_MAX can never be a valid allocation size, so no usable size is lost.
+#define SHL_STRING_AUTO ((size_t)-1)
+
 typedef struct shl_string {
 	char* data;
 	const size_t* length;
@@ -57,7 +61,7 @@ typedef struct shl_string {
 	shl_string_growth growth;
 } shl_string;
 
-shl_string shl_string_create(const char* contents, size_t* size);
+shl_string shl_string_create(const char* contents, size_t size);
 void shl_string_free(shl_string* string);
 
 shl_string shl_string_strdup(shl_string string, bool cap_is_len);
@@ -69,13 +73,13 @@ bool shl_string_tighten(shl_string* string);
 bool shl_string_clear(shl_string* string, bool keepCapacity);
 
 // Append csting to shl_string
-bool shl_string_append(shl_string* string, const char* text, size_t* size);
+bool shl_string_append(shl_string* string, const char* text, size_t size);
 // Append char to shl_string
 bool shl_string_appendc(shl_string* string, char character);
 // Append shl_string to shl_string
 bool shl_string_appends(shl_string* string, shl_string source);
 // Append csting to shl_string
-bool shl_string_append_growth(shl_string* string, const char* text, size_t* size, shl_string_growth growth);
+bool shl_string_append_growth(shl_string* string, const char* text, size_t size, shl_string_growth growth);
 // Append char to shl_string
 bool shl_string_appendc_growth(shl_string* string, char character, shl_string_growth growth);
 // Append shl_string to shl_string
@@ -139,14 +143,19 @@ static shl_string shl_string_empty(void) {
 	return empty;
 }
 
-shl_string shl_string_create(const char* contents, size_t* size) {
-	if(!size && !contents) { errno = EINVAL; return shl_string_empty(); }
+shl_string shl_string_create(const char* contents, size_t size) {
 	shl_string string;
-	
-	size_t strerSize = size ? *size : strlen(contents) * sizeof(char);
-	if(contents && size) {
-		size_t available = strlen(contents);
-		if(strerSize > available) { strerSize = available; }
+
+	size_t strerSize = 0;
+	if(contents) {
+		if(size == SHL_STRING_AUTO) {
+			strerSize = strlen(contents) * sizeof(char);
+		}
+		else {
+			strerSize = size;
+			size_t available = strlen(contents);
+			if(strerSize > available) { strerSize = available; }
+		}
 	}
 	size_t strerLen = strerSize / sizeof(char);
 
@@ -263,14 +272,14 @@ bool shl_string_clear(shl_string* string, bool keepCapacity) {
 	return true;
 }
 
-bool shl_string_append(shl_string* string, const char* text, size_t* size) { return shl_string_append_growth(string, text, size, string->growth); }
+bool shl_string_append(shl_string* string, const char* text, size_t size) { return shl_string_append_growth(string, text, size, string->growth); }
 bool shl_string_appendc(shl_string* string, char character) { return shl_string_appendc_growth(string, character, string->growth); }
 bool shl_string_appends(shl_string* string, shl_string source) { return shl_string_appends_growth(string, source, string->growth); }
 
-bool shl_string_append_growth(shl_string* string, const char* text, size_t* size, shl_string_growth growth) {
+bool shl_string_append_growth(shl_string* string, const char* text, size_t size, shl_string_growth growth) {
 	if(!string || !text || !string->capacity || !string->length) { errno = EINVAL; return false; }
 
-	size_t sizer = size ? *size : strlen(text);
+	size_t sizer = size == SHL_STRING_AUTO ? strlen(text) : size;
 
 	if(sizer + *string->length > *string->capacity) {
 		size_t new_cap = 0;
@@ -281,9 +290,7 @@ bool shl_string_append_growth(shl_string* string, const char* text, size_t* size
 				break;
 			}
 			case SHL_STRING_GROW_LEAP: {
-shl_string_append_growth_switch_leap_redo:
 				new_cap = *string->capacity != 0 ? (*string->capacity + sizer) * 2 : sizer;
-				if(sizer + *string->length > *string->capacity) { goto shl_string_append_growth_switch_leap_redo; }
 				break;
 			}
 		}
@@ -295,7 +302,7 @@ shl_string_append_growth_switch_leap_redo:
 
 	size_t i = 0;
 	while(i < sizer) {
-		string->data[i + *string->length] = text[0];
+		string->data[i + *string->length] = text[i];
 		i++;
 	}
 	*(size_t*)string->length = *string->length + i;
@@ -334,7 +341,7 @@ bool shl_string_appendc_growth(shl_string* string, char character, shl_string_gr
 }
 
 bool shl_string_appends_growth(shl_string* string, shl_string source, shl_string_growth growth) {
-	if(!shl_string_append_growth(string, source.data, (size_t*)source.length, growth)) { return false; }
+	if(!shl_string_append_growth(string, source.data, source.length ? *source.length : SHL_STRING_AUTO, growth)) { return false; }
 	return true;
 }
 
@@ -357,8 +364,6 @@ bool shl_string_compares(shl_string a, shl_string b);
 bool shl_string_begins(shl_string string, const char* prefix);
 bool shl_string_closes(shl_string string, const char* suffix);
 
-// Needle not found
-#define SHL_STRING_NPOS ((size_t)-1)
 size_t shl_string_seek(shl_string string, const char* needle);
 size_t shl_string_echoes(shl_string string, const char* needle);
 

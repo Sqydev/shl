@@ -72,61 +72,48 @@ bool shl_string_reserve(shl_string* string, size_t capacity);
 bool shl_string_tighten(shl_string* string);
 bool shl_string_clear(shl_string* string, bool keepCapacity);
 
-// Append csting to shl_string
+// Append csting to shl_string.
 bool shl_string_append(shl_string* string, const char* text, size_t size);
-// Append char to shl_string
+// Append char to shl_string.
 bool shl_string_appendc(shl_string* string, char character);
-// Append shl_string to shl_string
+// Append shl_string to shl_string.
 bool shl_string_appends(shl_string* string, shl_string source);
-// Append csting to shl_string
+
 bool shl_string_append_growth(shl_string* string, const char* text, size_t size, shl_string_growth growth);
-// Append char to shl_string
 bool shl_string_appendc_growth(shl_string* string, char character, shl_string_growth growth);
-// Append shl_string to shl_string
 bool shl_string_appends_growth(shl_string* string, shl_string source, shl_string_growth growth);
 
-// Insert cstring to index
-bool shl_string_insert(shl_string* string, size_t index, const char* text);
-// Delete count chars from index
+// Insert cstring at index.
+bool shl_string_insert(shl_string* string, size_t index, const char* text, size_t size);
+// Remove count chars from index.
 bool shl_string_scrub(shl_string* string, size_t index, size_t count);
 
-// Strcmp but binary
+bool shl_string_insert_growth(shl_string* string, size_t index, const char* text, size_t size, shl_string_growth growth);
+bool shl_string_scrub_growth(shl_string* string, size_t index, size_t count, shl_string_growth growth);
+
+// Strcmp but bool.
 bool shl_string_equals(shl_string string, const char* text);
-// Strstr == NULL
+// Strstr != NULL.
 bool shl_string_holds(shl_string string, const char* needle);
-
-// Get alternative version of shl_string where shl_string doesn't exist :0
-const char* shl_string_cstr(shl_string string);
-
-// Strcpy
-bool shl_string_set(shl_string* string, const char* text);
-// Memmove + strncpy
-bool shl_string_mend(shl_string* string, size_t index, size_t count, const char* text);
-// Copy count chars from index
-shl_string shl_string_carve(shl_string string, size_t index, size_t count);
-// Return slice of string from start to end
-shl_string shl_string_weld(shl_string string, size_t start, size_t end);
-
-// Strcmp
-int shl_string_compare(shl_string string, const char* text);
-// Strcmp for two shl_strings
+// Strcmp for two shl_strings.
 bool shl_string_compares(shl_string a, shl_string b);
-// Strncmp from start
+// Starts with prefix.
 bool shl_string_begins(shl_string string, const char* prefix);
-// Strcmp from end
+// Ends with suffix.
 bool shl_string_closes(shl_string string, const char* suffix);
 
-// Strstr but index
-size_t shl_string_seek(shl_string string, const char* needle);
-// Count strstr hits
-size_t shl_string_echoes(shl_string string, const char* needle);
+// Convert shl_string to cstring.
+char* shl_string_cstr(shl_string string);
+// True when string is empty.
+bool shl_string_hollow(shl_string string);
 
-// Toupper each char, new string
-shl_string shl_string_raise(shl_string string);
-// Tolower each char, new string
-shl_string shl_string_lower(shl_string string);
-// Strip whitespace from both ends
-bool shl_string_trim(shl_string* string);
+// Replace contents with text.
+bool shl_string_set(shl_string* string, const char* text, size_t size, bool keepCapacity);
+
+int shl_string_compare(shl_string string, const char* text);
+
+void shl_string_raise(shl_string* string);
+void shl_string_lower(shl_string* string);
 
 #ifdef __cplusplus
 }
@@ -345,31 +332,144 @@ bool shl_string_appends_growth(shl_string* string, shl_string source, shl_string
 	return true;
 }
 
-bool shl_string_insert(shl_string* string, size_t index, const char* text);
-bool shl_string_scrub(shl_string* string, size_t index, size_t count);
+static size_t shl_string_text_len(const char* text, size_t size) {
+	if(!text) { return 0; }
+	return size == SHL_STRING_AUTO ? strlen(text) : size;
+}
 
-bool shl_string_equals(shl_string string, const char* text);
-bool shl_string_holds(shl_string string, const char* needle);
+static bool shl_string_grow_for(shl_string* string, size_t needed, size_t extra, shl_string_growth growth) {
+	if(needed <= *string->capacity) { return true; }
+	size_t new_cap = 0;
+	switch(growth) {
+		case SHL_STRING_GROW_STEP: {
+			new_cap = *string->capacity + extra;
+			if(new_cap < needed) { new_cap = needed; }
+			break;
+		}
+		case SHL_STRING_GROW_LEAP: {
+			new_cap = *string->capacity != 0 ? (*string->capacity + extra) * 2 : needed;
+			if(new_cap < needed) { new_cap = needed; }
+			break;
+		}
+	}
+	return shl_string_reserve(string, new_cap);
+}
 
-const char* shl_string_cstr(shl_string string);
-bool shl_string_hollow(shl_string string);
+bool shl_string_insert(shl_string* string, size_t index, const char* text, size_t size) {
+	return shl_string_insert_growth(string, index, text, size, string->growth);
+}
 
-bool shl_string_set(shl_string* string, const char* text);
-bool shl_string_mend(shl_string* string, size_t index, size_t count, const char* text);
-shl_string shl_string_carve(shl_string string, size_t index, size_t count);
-shl_string shl_string_weld(shl_string string, size_t start, size_t end);
+bool shl_string_insert_growth(shl_string* string, size_t index, const char* text, size_t size, shl_string_growth growth) {
+	if(!string || !text || !string->capacity || !string->length || !string->data) { errno = EINVAL; return false; }
+	if(index > *string->length) { errno = EINVAL; return false; }
 
-int shl_string_compare(shl_string string, const char* text);
-bool shl_string_compares(shl_string a, shl_string b);
-bool shl_string_begins(shl_string string, const char* prefix);
-bool shl_string_closes(shl_string string, const char* suffix);
+	size_t sizer = shl_string_text_len(text, size);
+	if(!shl_string_grow_for(string, *string->length + sizer, sizer, growth)) { return false; }
 
-size_t shl_string_seek(shl_string string, const char* needle);
-size_t shl_string_echoes(shl_string string, const char* needle);
+	memmove(string->data + index + sizer, string->data + index, (*string->length - index) + 1);
+	memcpy(string->data + index, text, sizer);
+	*(size_t*)string->length = *string->length + sizer;
+	return true;
+}
 
-shl_string shl_string_raise(shl_string string);
-shl_string shl_string_lower(shl_string string);
-bool shl_string_trim(shl_string* string);
+bool shl_string_scrub(shl_string* string, size_t index, size_t count) {
+	return shl_string_scrub_growth(string, index, count, string->growth);
+}
+
+bool shl_string_scrub_growth(shl_string* string, size_t index, size_t count, shl_string_growth growth) {
+	(void)growth;
+	if(!string || !string->capacity || !string->length || !string->data) { errno = EINVAL; return false; }
+	if(index > *string->length || count > *string->length - index) { errno = EINVAL; return false; }
+
+	memmove(string->data + index, string->data + index + count, (*string->length - index - count) + 1);
+	*(size_t*)string->length = *string->length - count;
+	return true;
+}
+
+bool shl_string_equals(shl_string string, const char* text) {
+	if(!string.data || !text) { return false; }
+	return strcmp(string.data, text) == 0;
+}
+
+bool shl_string_holds(shl_string string, const char* needle) {
+	if(!string.data || !needle) { return false; }
+	return strstr(string.data, needle) != NULL;
+}
+
+bool shl_string_compares(shl_string a, shl_string b) {
+	if(!a.data || !b.data) { return a.data == b.data; }
+	if(a.length && b.length && *a.length != *b.length) { return false; }
+	return strcmp(a.data, b.data) == 0;
+}
+
+bool shl_string_begins(shl_string string, const char* prefix) {
+	if(!string.data || !prefix) { return false; }
+	size_t plen = strlen(prefix);
+	if(!string.length || *string.length < plen) { return false; }
+	return memcmp(string.data, prefix, plen) == 0;
+}
+
+bool shl_string_closes(shl_string string, const char* suffix) {
+	if(!string.data || !suffix) { return false; }
+	size_t slen = strlen(suffix);
+	if(!string.length || *string.length < slen) { return false; }
+	return memcmp(string.data + (*string.length - slen), suffix, slen) == 0;
+}
+
+char* shl_string_cstr(shl_string string) {
+	return string.data;
+}
+
+bool shl_string_hollow(shl_string string) {
+	return !string.data || !string.length || *string.length == 0;
+}
+
+bool shl_string_set(shl_string* string, const char* text, size_t size, bool keepCapacity) {
+	if(!string || !string->capacity || !string->length) { errno = EINVAL; return false; }
+
+	size_t sizer = text ? shl_string_text_len(text, size) : 0;
+
+	if(!keepCapacity) {
+		size_t* alloc = (size_t*)realloc((void*)string->capacity, sizer + (2 * sizeof(size_t)) + sizeof(char));
+		if(!alloc) { errno = ENOMEM; return false; }
+		alloc[0] = sizer;
+		alloc[1] = sizer;
+		string->data = (char*)alloc + (2 * sizeof(size_t));
+		string->length = &alloc[1];
+		string->capacity = alloc;
+	}
+	else {
+		if(!string->data) { errno = EINVAL; return false; }
+		if(!shl_string_grow_for(string, sizer, sizer, string->growth)) { return false; }
+		*(size_t*)string->length = sizer;
+	}
+
+	if(text && sizer > 0) { memcpy(string->data, text, sizer); }
+	string->data[sizer] = '\0';
+	*(size_t*)string->length = sizer;
+	return true;
+}
+
+int shl_string_compare(shl_string string, const char* text) {
+	if(!string.data || !text) { errno = EINVAL; return 0; }
+	return strcmp(string.data, text);
+}
+
+void shl_string_raise(shl_string* string) {
+	if(!string || !string->data || !string->length) { return; }
+	for(size_t i = 0; i < *string->length; i++) {
+		unsigned char c = (unsigned char)string->data[i];
+		if(c >= 'a' && c <= 'z') { string->data[i] = (char)(c - ('a' - 'A')); }
+	}
+}
+
+void shl_string_lower(shl_string* string) {
+	if(!string || !string->data || !string->length) { return; }
+	for(size_t i = 0; i < *string->length; i++) {
+		unsigned char c = (unsigned char)string->data[i];
+		if(c >= 'A' && c <= 'Z') { string->data[i] = (char)(c + ('a' - 'A')); }
+	}
+}
 
 #endif
 

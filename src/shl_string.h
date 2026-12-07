@@ -66,9 +66,9 @@ void shl_string_free(shl_string* string);
 
 shl_string shl_string_strdup(shl_string string, bool cap_is_len);
 
-// Ensures room for at least capacity bytes.
-bool shl_string_reserve(shl_string* string, size_t capacity);
-// Shrinking capacity to the current length.
+// Ensures room for at least size bytes.
+bool shl_string_reserve(shl_string* string, size_t size);
+// Shrinking size to the current length.
 bool shl_string_tighten(shl_string* string);
 bool shl_string_clear(shl_string* string, bool keepCapacity);
 
@@ -199,13 +199,13 @@ shl_string shl_string_strdup(shl_string string, bool cap_is_len) {
 	return result;
 }
 
-bool shl_string_reserve(shl_string* string, size_t capacity) {
-	if(!string || !string->length || *string->length > capacity) { errno = EINVAL; return false; }
+bool shl_string_reserve(shl_string* string, size_t size) {
+	if(!string || !string->length || *string->length > size) { errno = EINVAL; return false; }
 
-	size_t* alloc = realloc((size_t*)string->capacity, capacity + (2 * sizeof(size_t)) + sizeof(char));
+	size_t* alloc = realloc((size_t*)string->capacity, size + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return false; }
 
-	alloc[0] = capacity;
+	alloc[0] = size;
 
 	string->data = (char*)alloc + (2 * sizeof(size_t));
 	string->length = &alloc[1];

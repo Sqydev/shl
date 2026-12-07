@@ -40,6 +40,8 @@
 
 // Cordor of the futere. And NO, I'm not chaingeing the name >:<
 
+// It will have options to add hooks and replace default behaviours and stuff like that. arr[-1] will point to start of metadata and the metadata will have info like hooks to execute when append() is called and other fun stuff like that, and yk, by the way save len, size and stuff of the vector and just pack it with metadata add choice to realloc alghorythm while appending, so size * 2, size + x, you can choose the default of the vec while creating and you can chainge the default, the default is in metadata and... so you can do append_ALGNAME() or append() and append() does the default and yk. So bery mart
+
 #endif
 
 #endif

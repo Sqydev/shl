@@ -1,1 +1,0 @@
-Make it so shl_cordor has strict rule of: void*, only metadata, zero structs, you acces data by normal array thing and get the lenght and cap by functions(or vector[-X]).

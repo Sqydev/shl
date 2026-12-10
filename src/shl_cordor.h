@@ -48,42 +48,33 @@ typedef enum shl_cordor_growth {
 	SHL_CORDOR_GROW_STEP,
 } shl_cordor_growth;
 
-typedef struct shl_cordor_vector {
-	void* data;
-	const size_t* length;
-	const size_t* capacity;
-	const size_t* elementSize;
-
-	shl_cordor_growth growth;
-} shl_cordor_vector;
-
 // Pass this as the size to measure the contents with strlen.
 // SIZE_MAX can never be a valid allocation size, so no usable size is lost.
 #define SHL_CORDOR_AUTO ((size_t)-1)
 
-shl_cordor_vector shl_cordorV_create(size_t elementSize, size_t size);
-void shl_cordorV_free(shl_cordor_vector* vector);
+void* shl_cordorV_create(size_t elementSize, size_t size);
+void shl_cordorV_free(void* vector);
 
-shl_cordor_vector shl_cordorV_dup(shl_cordor_vector vector, bool cap_is_len);
+void* shl_cordorV_dup(void* vector, bool cap_is_len);
 
-bool shl_cordorV_reserve(shl_cordor_vector* vector, size_t size);
-bool shl_cordorV_tighten(shl_cordor_vector* vector);
-bool shl_cordorV_clear(shl_cordor_vector* vector, bool keepCapacity);
+bool shl_cordorV_reserve(void* vector, size_t size);
+bool shl_cordorV_tighten(void* vector);
+bool shl_cordorV_clear(void* vector, bool keepCapacity);
 
-bool shl_cordorV_append(shl_cordor_vector* vector, const void* item);
-bool shl_cordorV_append_growth(shl_cordor_vector* vector, const void* item, shl_cordor_growth growth);
-bool shl_cordorV_insert(shl_cordor_vector* vector, size_t index, const void* item);
-bool shl_cordorV_insert_growth(shl_cordor_vector* vector, size_t index, const void* item, shl_cordor_growth growth);
-bool shl_cordorV_erase(shl_cordor_vector* vector, size_t index, size_t count);
-bool shl_cordorV_erase_growth(shl_cordor_vector* vector, size_t index, size_t count, shl_cordor_growth growth);
+bool shl_cordorV_append(void* vector, const void* item);
+bool shl_cordorV_append_growth(void* vector, const void* item, shl_cordor_growth growth);
+bool shl_cordorV_insert(void* vector, size_t index, const void* item);
+bool shl_cordorV_insert_growth(void* vector, size_t index, const void* item, shl_cordor_growth growth);
+bool shl_cordorV_erase(void* vector, size_t index, size_t count);
+bool shl_cordorV_erase_growth(void* vector, size_t index, size_t count, shl_cordor_growth growth);
 
-bool shl_cordorV_remove_last(shl_cordor_vector* vector, void* out);
-void* shl_cordorV_peek_last(shl_cordor_vector vector);
-void* shl_cordorV_at(shl_cordor_vector vector, size_t index);
+bool shl_cordorV_remove_last(void* vector, void* out);
+void* shl_cordorV_peek_last(void* vector);
+void* shl_cordorV_at(void* vector, size_t index);
 
-size_t shl_cordorV_len(shl_cordor_vector vector);
-size_t shl_cordorV_capacity(shl_cordor_vector vector);
-bool shl_cordorV_hollow(shl_cordor_vector vector);
+size_t shl_cordorV_len(void* vector);
+size_t shl_cordorV_capacity(void* vector);
+bool shl_cordorV_hollow(void* vector);
 
 typedef struct shl_cordor_stack {
 	void* data;
@@ -112,157 +103,101 @@ size_t shl_cordorS_len(shl_cordor_stack stack);
 size_t shl_cordorS_capacity(shl_cordor_stack stack);
 bool shl_cordorS_hollow(shl_cordor_stack stack);
 
-typedef struct shl_cordor_queue {
-	void* data;
-	const size_t* length;
-	const size_t* capacity;
-	const size_t* head;
+void* shl_cordorQ_create(size_t elementSize, size_t size);
+void* shl_cordorQ_copy(void* queue, bool cap_is_len);
+void shl_cordorQ_free(void* queue);
 
-	size_t elementSize;
-	shl_cordor_growth growth;
-} shl_cordor_queue;
+bool shl_cordorQ_reserve(void* queue, size_t size);
+bool shl_cordorQ_tighten(void* queue);
+bool shl_cordorQ_clear(void* queue, bool keepCapacity);
 
-shl_cordor_queue shl_cordorQ_create(size_t elementSize, size_t size);
-shl_cordor_queue shl_cordorQ_copy(shl_cordor_queue queue, bool cap_is_len);
-void shl_cordorQ_free(shl_cordor_queue* queue);
+bool shl_cordorQ_enqueue(void* queue, const void* item);
+bool shl_cordorQ_enqueue_growth(void* queue, const void* item, shl_cordor_growth growth);
+bool shl_cordorQ_dequeue(void* queue, void* out);
+void* shl_cordorQ_peek_front(void* queue);
+void* shl_cordorQ_peek_back(void* queue);
+void* shl_cordorQ_at(void* queue, size_t index);
 
-bool shl_cordorQ_reserve(shl_cordor_queue* queue, size_t size);
-bool shl_cordorQ_tighten(shl_cordor_queue* queue);
-bool shl_cordorQ_clear(shl_cordor_queue* queue, bool keepCapacity);
+size_t shl_cordorQ_len(void* queue);
+size_t shl_cordorQ_capacity(void* queue);
+bool shl_cordorQ_hollow(void* queue);
 
-bool shl_cordorQ_enqueue(shl_cordor_queue* queue, const void* item);
-bool shl_cordorQ_enqueue_growth(shl_cordor_queue* queue, const void* item, shl_cordor_growth growth);
-bool shl_cordorQ_dequeue(shl_cordor_queue* queue, void* out);
-void* shl_cordorQ_peek_front(shl_cordor_queue queue);
-void* shl_cordorQ_peek_back(shl_cordor_queue queue);
-void* shl_cordorQ_at(shl_cordor_queue queue, size_t index);
+void* shl_cordorDQ_create(size_t elementSize, size_t size);
+void* shl_cordorDQ_copy(void* deque, bool cap_is_len);
+void shl_cordorDQ_free(void* deque);
 
-size_t shl_cordorQ_len(shl_cordor_queue queue);
-size_t shl_cordorQ_capacity(shl_cordor_queue queue);
-bool shl_cordorQ_hollow(shl_cordor_queue queue);
+bool shl_cordorDQ_reserve(void* deque, size_t size);
+bool shl_cordorDQ_tighten(void* deque);
+bool shl_cordorDQ_clear(void* deque, bool keepCapacity);
 
-typedef struct shl_cordor_deque {
-	void* data;
-	const size_t* length;
-	const size_t* capacity;
-	const size_t* head;
+bool shl_cordorDQ_append_front(void* deque, const void* item);
+bool shl_cordorDQ_append_back(void* deque, const void* item);
+bool shl_cordorDQ_append_front_growth(void* deque, const void* item, shl_cordor_growth growth);
+bool shl_cordorDQ_append_back_growth(void* deque, const void* item, shl_cordor_growth growth);
+bool shl_cordorDQ_remove_front(void* deque, void* out);
+bool shl_cordorDQ_remove_back(void* deque, void* out);
+void* shl_cordorDQ_peek_front(void* deque);
+void* shl_cordorDQ_peek_back(void* deque);
+void* shl_cordorDQ_at(void* deque, size_t index);
 
-	size_t elementSize;
-	shl_cordor_growth growth;
-} shl_cordor_deque;
+size_t shl_cordorDQ_len(void* deque);
+size_t shl_cordorDQ_capacity(void* deque);
+bool shl_cordorDQ_hollow(void* deque);
 
-shl_cordor_deque shl_cordorDQ_create(size_t elementSize, size_t size);
-shl_cordor_deque shl_cordorDQ_copy(shl_cordor_deque deque, bool cap_is_len);
-void shl_cordorDQ_free(shl_cordor_deque* deque);
+void* shl_cordorSLL_create(size_t elementSize, size_t size);
+void shl_cordorSLL_free(void* list);
 
-bool shl_cordorDQ_reserve(shl_cordor_deque* deque, size_t size);
-bool shl_cordorDQ_tighten(shl_cordor_deque* deque);
-bool shl_cordorDQ_clear(shl_cordor_deque* deque, bool keepCapacity);
+bool shl_cordorSLL_prepend(void* list, const void* item);
+bool shl_cordorSLL_append(void* list, const void* item);
+bool shl_cordorSLL_insert(void* list, size_t index, const void* item);
+bool shl_cordorSLL_remove_front(void* list, void* out);
+bool shl_cordorSLL_remove_back(void* list, void* out);
+bool shl_cordorSLL_erase(void* list, size_t index);
+bool shl_cordorSLL_clear(void* list);
 
-bool shl_cordorDQ_append_front(shl_cordor_deque* deque, const void* item);
-bool shl_cordorDQ_append_back(shl_cordor_deque* deque, const void* item);
-bool shl_cordorDQ_append_front_growth(shl_cordor_deque* deque, const void* item, shl_cordor_growth growth);
-bool shl_cordorDQ_append_back_growth(shl_cordor_deque* deque, const void* item, shl_cordor_growth growth);
-bool shl_cordorDQ_remove_front(shl_cordor_deque* deque, void* out);
-bool shl_cordorDQ_remove_back(shl_cordor_deque* deque, void* out);
-void* shl_cordorDQ_peek_front(shl_cordor_deque deque);
-void* shl_cordorDQ_peek_back(shl_cordor_deque deque);
-void* shl_cordorDQ_at(shl_cordor_deque deque, size_t index);
+void* shl_cordorSLL_peek_front(void* list);
+void* shl_cordorSLL_peek_back(void* list);
+void* shl_cordorSLL_at(void* list, size_t index);
 
-size_t shl_cordorDQ_len(shl_cordor_deque deque);
-size_t shl_cordorDQ_capacity(shl_cordor_deque deque);
-bool shl_cordorDQ_hollow(shl_cordor_deque deque);
+size_t shl_cordorSLL_len(void* list);
+bool shl_cordorSLL_hollow(void* list);
 
-typedef struct shl_cordor_slist_node {
-	void* item;
-	struct shl_cordor_slist_node* next;
-} shl_cordor_slist_node;
+void* shl_cordorDLL_create(size_t elementSize, size_t size);
+void shl_cordorDLL_free(void* list);
 
-typedef struct shl_cordor_slist {
-	shl_cordor_slist_node* head;
-	shl_cordor_slist_node* tail;
+bool shl_cordorDLL_prepend(void* list, const void* item);
+bool shl_cordorDLL_append(void* list, const void* item);
+bool shl_cordorDLL_insert(void* list, size_t index, const void* item);
+bool shl_cordorDLL_remove_front(void* list, void* out);
+bool shl_cordorDLL_remove_back(void* list, void* out);
+bool shl_cordorDLL_erase(void* list, size_t index);
+bool shl_cordorDLL_clear(void* list);
+void shl_cordorDLL_reverse(void* list);
 
-	size_t length;
-	size_t elementSize;
-} shl_cordor_slist;
+void* shl_cordorDLL_peek_front(void* list);
+void* shl_cordorDLL_peek_back(void* list);
+void* shl_cordorDLL_at(void* list, size_t index);
 
-shl_cordor_slist shl_cordorSLL_create(size_t elementSize, size_t size);
-void shl_cordorSLL_free(shl_cordor_slist* list);
+size_t shl_cordorDLL_len(void* list);
+bool shl_cordorDLL_hollow(void* list);
 
-bool shl_cordorSLL_prepend(shl_cordor_slist* list, const void* item);
-bool shl_cordorSLL_append(shl_cordor_slist* list, const void* item);
-bool shl_cordorSLL_insert(shl_cordor_slist* list, size_t index, const void* item);
-bool shl_cordorSLL_remove_front(shl_cordor_slist* list, void* out);
-bool shl_cordorSLL_remove_back(shl_cordor_slist* list, void* out);
-bool shl_cordorSLL_erase(shl_cordor_slist* list, size_t index);
-bool shl_cordorSLL_clear(shl_cordor_slist* list);
+void* shl_cordorRB_create(size_t elementSize, size_t size);
+void shl_cordorRB_free(void* ring);
 
-void* shl_cordorSLL_peek_front(shl_cordor_slist list);
-void* shl_cordorSLL_peek_back(shl_cordor_slist list);
-void* shl_cordorSLL_at(shl_cordor_slist list, size_t index);
+bool shl_cordorRB_reserve(void* ring, size_t size);
+bool shl_cordorRB_clear(void* ring);
 
-size_t shl_cordorSLL_len(shl_cordor_slist list);
-bool shl_cordorSLL_hollow(shl_cordor_slist list);
+bool shl_cordorRB_write(void* ring, const void* item);
+bool shl_cordorRB_write_overwrite(void* ring, const void* item);
+bool shl_cordorRB_read(void* ring, void* out);
+void* shl_cordorRB_peek_front(void* ring);
+void* shl_cordorRB_peek_back(void* ring);
+void* shl_cordorRB_at(void* ring, size_t index);
 
-typedef struct shl_cordor_dlist_node {
-	void* item;
-	struct shl_cordor_dlist_node* prev;
-	struct shl_cordor_dlist_node* next;
-} shl_cordor_dlist_node;
-
-typedef struct shl_cordor_dlist {
-	shl_cordor_dlist_node* head;
-	shl_cordor_dlist_node* tail;
-
-	size_t length;
-	size_t elementSize;
-} shl_cordor_dlist;
-
-shl_cordor_dlist shl_cordorDLL_create(size_t elementSize, size_t size);
-void shl_cordorDLL_free(shl_cordor_dlist* list);
-
-bool shl_cordorDLL_prepend(shl_cordor_dlist* list, const void* item);
-bool shl_cordorDLL_append(shl_cordor_dlist* list, const void* item);
-bool shl_cordorDLL_insert(shl_cordor_dlist* list, size_t index, const void* item);
-bool shl_cordorDLL_remove_front(shl_cordor_dlist* list, void* out);
-bool shl_cordorDLL_remove_back(shl_cordor_dlist* list, void* out);
-bool shl_cordorDLL_erase(shl_cordor_dlist* list, size_t index);
-bool shl_cordorDLL_clear(shl_cordor_dlist* list);
-void shl_cordorDLL_reverse(shl_cordor_dlist* list);
-
-void* shl_cordorDLL_peek_front(shl_cordor_dlist list);
-void* shl_cordorDLL_peek_back(shl_cordor_dlist list);
-void* shl_cordorDLL_at(shl_cordor_dlist list, size_t index);
-
-size_t shl_cordorDLL_len(shl_cordor_dlist list);
-bool shl_cordorDLL_hollow(shl_cordor_dlist list);
-
-typedef struct shl_cordor_ring {
-	void* data;
-	const size_t* length;
-	const size_t* capacity;
-	const size_t* head;
-
-	size_t elementSize;
-} shl_cordor_ring;
-
-shl_cordor_ring shl_cordorRB_create(size_t elementSize, size_t size);
-void shl_cordorRB_free(shl_cordor_ring* ring);
-
-bool shl_cordorRB_reserve(shl_cordor_ring* ring, size_t size);
-bool shl_cordorRB_clear(shl_cordor_ring* ring);
-
-bool shl_cordorRB_write(shl_cordor_ring* ring, const void* item);
-bool shl_cordorRB_write_overwrite(shl_cordor_ring* ring, const void* item);
-bool shl_cordorRB_read(shl_cordor_ring* ring, void* out);
-void* shl_cordorRB_peek_front(shl_cordor_ring ring);
-void* shl_cordorRB_peek_back(shl_cordor_ring ring);
-void* shl_cordorRB_at(shl_cordor_ring ring, size_t index);
-
-size_t shl_cordorRB_len(shl_cordor_ring ring);
-size_t shl_cordorRB_capacity(shl_cordor_ring ring);
-bool shl_cordorRB_hollow(shl_cordor_ring ring);
-bool shl_cordorRB_full(shl_cordor_ring ring);
+size_t shl_cordorRB_len(void* ring);
+size_t shl_cordorRB_capacity(void* ring);
+bool shl_cordorRB_hollow(void* ring);
+bool shl_cordorRB_full(void* ring);
 
 #ifdef __cplusplus
 }

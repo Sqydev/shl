@@ -1,0 +1,1 @@
+make it so instead od macro SHL_AUTO there is just a enum usuversal to all the shl libs called "shl_size_t" and there is just a position of auto. no, make it a typedef of shl_side... -> size_t or something like that so there is just some kind of indication that you can put auto in there

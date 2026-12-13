@@ -80,12 +80,6 @@ size_t shl_token_toklen(shl_tokens tokens, size_t index);
 #include <stdint.h>
 #include <stdlib.h>
 
-#ifdef SHL_TOKEN_DEBUG
-	#define SHL_TOKEN_DEBUG_PRINT(...) printf(__VA_ARGS__)
-#else
-	#define SHL_TOKEN_DEBUG_PRINT(...)
-#endif
-
 static shl_tokens shl_tokens_empty(void) {
 	shl_tokens empty = { NULL, NULL };
 	return empty;
@@ -147,7 +141,8 @@ static size_t shl_token_step(shl_token_state* state, char c, bool hasNext, char 
 	if(opts->quouteEscape && c == opts->quouteEscapeChar && hasNext && (next == opts->quetesChar || next == opts->quouteEscapeChar)) {
 		if(!state->quoted && next == opts->separator) {
 			shl_token_end(state, out, lengths);
-		} else {
+		}
+		else {
 			shl_token_begin(state, out, ptrs);
 			shl_token_put(state, next, out);
 		}
@@ -180,7 +175,8 @@ shl_tokens shl_token_tokenise(const char* tokenise, const shl_token_opts* opts) 
 	if(scanLen == 0) {
 		const char* terminator = strchr(tokenise, opts->nullTerminatorIn);
 		scanLen = terminator ? (size_t)(terminator - tokenise) : strlen(tokenise);
-	} else if(opts->nullTerminatorIn != '\0') {
+	}
+	else if(opts->nullTerminatorIn != '\0') {
 		const char* terminator = (const char*)memchr(tokenise, opts->nullTerminatorIn, scanLen);
 		if(terminator) { scanLen = (size_t)(terminator - tokenise); }
 	}
@@ -192,8 +188,6 @@ shl_tokens shl_token_tokenise(const char* tokenise, const shl_token_opts* opts) 
 		i += shl_token_step(&countState, tokenise[i], hasNext, hasNext ? tokenise[i + 1] : '\0', NULL, NULL, NULL);
 	}
 	shl_token_end(&countState, NULL, NULL);
-
-	SHL_TOKEN_DEBUG_PRINT("[SHL_TOKEN_DEBUG] scanned=%zu tokens=%zu bytes=%zu\n", scanLen, countState.count, countState.written);
 
 	if(countState.count > (SIZE_MAX - sizeof(size_t)) / sizeof(size_t)) { return shl_tokens_empty(); }
 	size_t metadataSize = (countState.count + 1) * sizeof(size_t);
@@ -290,7 +284,6 @@ void shl_token_free(shl_tokens tokens) {
 	free((void*)tokens.count);
 }
 
-// Faster, because it uses buffered informations.
 size_t shl_token_toklen(shl_tokens tokens, size_t index) {
 	if(!tokens.count || index >= tokens.count[0]) { return 0; }
 	return tokens.count[index + 1];

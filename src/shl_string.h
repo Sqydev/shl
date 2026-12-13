@@ -61,6 +61,8 @@ typedef struct shl_string {
 	shl_string_growth growth;
 } shl_string;
 
+shl_string shl_string_empty(void);
+
 shl_string shl_string_create(const char* contents, size_t size);
 void shl_string_free(shl_string* string);
 
@@ -125,7 +127,7 @@ void shl_string_lower(shl_string* string);
 #include <string.h>
 #include <stdlib.h>
 
-static shl_string shl_string_empty(void) {
+shl_string shl_string_empty(void) {
 	shl_string empty = { NULL, NULL, NULL, SHL_STRING_GROW_LEAP };
 	return empty;
 }

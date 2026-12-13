@@ -45,6 +45,11 @@
 extern "C" {
 #endif
 
+#ifndef SHL_AUTO
+	typedef size_t shl_size_t;
+	#define SHL_AUTO ((size_t)-1)
+#endif
+
 typedef enum shl_cordor_growth {
 	SHL_CORDOR_GROW_LEAP,
 	SHL_CORDOR_GROW_STEP,
@@ -81,7 +86,7 @@ void* shl_cordorV_create(void* values, size_t element_size, size_t size) {
 	size_t* alloc = malloc(element_size * size + (3 * sizeof(size_t)));
 	if(!alloc) { return NULL; }
 
-	void* vec = alloc + (3 * sizeof(size_t));
+	void* vec = (char*)alloc + (3 * sizeof(size_t));
 
 	alloc[0] = size; // cap
 	alloc[1] = size; // len

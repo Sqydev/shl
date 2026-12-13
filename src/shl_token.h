@@ -44,6 +44,11 @@
 extern "C" {
 #endif
 
+#ifndef SHL_AUTO
+	typedef size_t shl_size_t;
+	#define SHL_AUTO ((size_t)-1)
+#endif
+
 typedef struct shl_tokens {
 	char** items;
 	const size_t* count;

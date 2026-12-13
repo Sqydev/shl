@@ -49,9 +49,10 @@ typedef enum shl_string_growth {
 	SHL_STRING_GROW_STEP,
 } shl_string_growth;
 
-// Pass this as the size to measure the contents with strlen.
-// SIZE_MAX can never be a valid allocation size, so no usable size is lost.
-#define SHL_STRING_AUTO ((size_t)-1)
+#ifndef SHL_AUTO
+	typedef size_t shl_size_t;
+	#define SHL_AUTO ((size_t)-1)
+#endif
 
 typedef struct shl_string {
 	char* data;
@@ -63,7 +64,7 @@ typedef struct shl_string {
 
 shl_string shl_string_empty(void);
 
-shl_string shl_string_create(const char* contents, size_t size);
+shl_string shl_string_create(const char* contents, shl_size_t size);
 void shl_string_free(shl_string* string);
 
 shl_string shl_string_strdup(shl_string string, bool cap_is_len);
@@ -132,12 +133,12 @@ shl_string shl_string_empty(void) {
 	return empty;
 }
 
-shl_string shl_string_create(const char* contents, size_t size) {
+shl_string shl_string_create(const char* contents, shl_size_t size) {
 	shl_string string;
 
 	size_t strerSize = 0;
 	if(contents) {
-		if(size == SHL_STRING_AUTO) {
+		if(size == SHL_AUTO) {
 			strerSize = strlen(contents) * sizeof(char);
 		}
 		else {
@@ -265,10 +266,10 @@ bool shl_string_append(shl_string* string, const char* text, size_t size) { retu
 bool shl_string_appendc(shl_string* string, char character) { return shl_string_appendc_growth(string, character, string->growth); }
 bool shl_string_appends(shl_string* string, shl_string source) { return shl_string_appends_growth(string, source, string->growth); }
 
-bool shl_string_append_growth(shl_string* string, const char* text, size_t size, shl_string_growth growth) {
+bool shl_string_append_growth(shl_string* string, const char* text, shl_size_t size, shl_string_growth growth) {
 	if(!string || !text || !string->capacity || !string->length) { errno = EINVAL; return false; }
 
-	size_t sizer = size == SHL_STRING_AUTO ? strlen(text) : size;
+	size_t sizer = size == SHL_AUTO ? strlen(text) : size;
 
 	if(sizer + *string->length > *string->capacity) {
 		size_t new_cap = 0;
@@ -330,13 +331,13 @@ bool shl_string_appendc_growth(shl_string* string, char character, shl_string_gr
 }
 
 bool shl_string_appends_growth(shl_string* string, shl_string source, shl_string_growth growth) {
-	if(!shl_string_append_growth(string, source.data, source.length ? *source.length : SHL_STRING_AUTO, growth)) { return false; }
+	if(!shl_string_append_growth(string, source.data, source.length ? *source.length : SHL_AUTO, growth)) { return false; }
 	return true;
 }
 
-static size_t shl_string_text_len(const char* text, size_t size) {
+static shl_size_t shl_string_text_len(const char* text, shl_size_t size) {
 	if(!text) { return 0; }
-	return size == SHL_STRING_AUTO ? strlen(text) : size;
+	return size == SHL_AUTO ? strlen(text) : size;
 }
 
 static bool shl_string_grow_for(shl_string* string, size_t needed, size_t extra, shl_string_growth growth) {

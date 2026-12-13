@@ -1,0 +1,1 @@
+make it so instead od macro SHL_AUTO there is just a enum usuversal to all the shl libs called "shl_size_t" and there is just a position of auto

@@ -1,3 +1,5 @@
+#include "../shl_test.h"
+
 int main(void) {
-	return 0;
+	return shl_test_summary("shl_cordor");
 }

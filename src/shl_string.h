@@ -29,12 +29,13 @@ typedef struct shl_string {
 
 shl_string shl_string_empty(void);
 
-shl_string shl_string_create(const char* contents, shl_size_t size);
+shl_string shl_string_create(const char* contents, shl_size_t capasity);
 void shl_string_free(shl_string* string);
 
 shl_string shl_string_duplicate(shl_string string, bool cap_is_len);
 
 bool shl_string_reserve(shl_string* string, size_t size);
+bool shl_string_reserve_objective(shl_string* string, size_t capasity);
 bool shl_string_tighten(shl_string* string);
 bool shl_string_clear(shl_string* string, bool keepCapacity);
 
@@ -61,33 +62,34 @@ shl_string shl_string_empty(void) {
 	return empty;
 }
 
-shl_string shl_string_create(const char* contents, shl_size_t size) {
+shl_string shl_string_create(const char* contents, shl_size_t capasity) {
 	shl_string string;
 
-	size_t strerSize = 0;
+	size_t strer_cap = 0;
 	if(contents) {
-		if(size == SHL_AUTO) {
-			strerSize = strlen(contents) * sizeof(char);
+		if(capasity == SHL_AUTO) {
+			strer_cap = strlen(contents) * sizeof(char);
 		}
 		else {
-			strerSize = size;
+			strer_cap = capasity;
 			size_t available = strlen(contents);
-			if(strerSize > available) { strerSize = available; }
+			if(strer_cap > available) { strer_cap = available; }
 		}
 	}
-	size_t strerLen = strerSize / sizeof(char);
+	size_t strer_len = strer_cap / sizeof(char);
 
-	size_t* alloc = (size_t*)malloc(strerSize + (2 * sizeof(size_t)) + sizeof(char));
+	size_t* alloc = (size_t*)malloc(strer_cap + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return shl_string_empty(); }
+	
 	string.data = (char*)alloc + (2 * sizeof(size_t));
 
-	alloc[0] = strerLen; string.capacity = &alloc[0];
-	alloc[1] = strerLen; string.length = &alloc[1];
+	alloc[0] = strer_len; string.capacity = &alloc[0];
+	alloc[1] = strer_len; string.length = &alloc[1];
 
-	for(size_t i = 0; i < strerLen; i++) {
+	for(size_t i = 0; i < strer_len; i++) {
 		string.data[i] = contents ? contents[i] : '\0';
 	}
-	string.data[strerLen] = '\0';
+	string.data[strer_len] = '\0';
 
 	string.growth = SHL_STRING_GROW_LEAP;
 
@@ -96,10 +98,13 @@ shl_string shl_string_create(const char* contents, shl_size_t size) {
 
 void shl_string_free(shl_string* string) {
 	if(!string || !string->capacity) { return; }
+
 	free((void*)string->capacity);
+
 	string->data = NULL;
 	string->length = NULL;
 	string->capacity = NULL;
+
 	string->growth = SHL_STRING_GROW_LEAP;
 }
 
@@ -134,12 +139,16 @@ shl_string shl_string_duplicate(shl_string string, bool cap_is_len) {
 }
 
 bool shl_string_reserve(shl_string* string, size_t size) {
-	if(!string || !string->length || *string->length > size) { errno = EINVAL; return false; }
+	return shl_string_reserve_objective(string, *string->capacity + size);
+}
 
-	size_t* alloc = realloc((size_t*)string->capacity, size + (2 * sizeof(size_t)) + sizeof(char));
+bool shl_string_reserve_objective(shl_string* string, size_t capasity) {
+	if(!string || !string->length || *string->length > capasity) { errno = EINVAL; return false; }
+
+	size_t* alloc = realloc((size_t*)string->capacity, capasity + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return false; }
 
-	alloc[0] = size;
+	alloc[0] = capasity;
 
 	string->data = (char*)alloc + (2 * sizeof(size_t));
 	string->length = &alloc[1];

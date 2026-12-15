@@ -44,13 +44,19 @@
 extern "C" {
 #endif
 
-#ifndef SHL_AUTO
+#ifndef SHL_MACROS_DEFINED
+	#define SHL_MACROS_DEFINED
+
 	typedef size_t shl_size_t;
 	#define SHL_AUTO ((size_t)-1)
+	#define SHL_ERROR ((size_t)-2)
 #endif
+
 
 typedef struct shl_tokens {
 	char** items;
+
+	// You propably don't want to chainge it but if youe really need to then just cast it to size_t*
 	const size_t* count;
 } shl_tokens;
 

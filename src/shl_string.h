@@ -48,14 +48,18 @@ typedef enum shl_string_growth {
 	SHL_STRING_GROW_STEP,
 } shl_string_growth;
 
-#ifndef SHL_AUTO
+#ifndef SHL_MACROS_DEFINED
+	#define SHL_MACROS_DEFINED
+
 	typedef size_t shl_size_t;
 	#define SHL_AUTO ((size_t)-1)
+	#define SHL_ERROR ((size_t)-2)
 #endif
 
 typedef struct shl_string {
 	char* data;
 
+	// You propably don't want to chainge it but if youe really need to then just cast it to size_t*
 	const size_t* length;
 	const size_t* capacity;
 
@@ -67,12 +71,12 @@ shl_string shl_string_empty(void);
 shl_string shl_string_create(const char* contents, shl_size_t capasity);
 void shl_string_free(shl_string* string);
 
-shl_string shl_string_duplicate(shl_string string, bool cap_is_len);
+shl_string shl_string_duplicate(shl_string string, bool keep_capacity);
 
 bool shl_string_reserve(shl_string* string, size_t size);
 bool shl_string_reserve_objective(shl_string* string, size_t capasity);
 bool shl_string_tighten(shl_string* string);
-bool shl_string_clear(shl_string* string, bool keepCapacity);
+bool shl_string_clear(shl_string* string, bool keep_capacity);
 
 bool shl_string_append(shl_string* string, const char* text, size_t size);
 bool shl_string_appendc(shl_string* string, char character);
@@ -81,6 +85,15 @@ bool shl_string_appends(shl_string* string, shl_string source);
 bool shl_string_append_growth(shl_string* string, const char* text, size_t size, shl_string_growth growth);
 bool shl_string_appendc_growth(shl_string* string, char character, shl_string_growth growth);
 bool shl_string_appends_growth(shl_string* string, shl_string source, shl_string_growth growth);
+
+size_t shl_string_compare(shl_string a, shl_string b, bool data_only);
+bool shl_string_same(shl_string a, shl_string b, bool data_only);
+
+bool shl_string_lower(shl_string* string);
+bool shl_string_upper(shl_string* string);
+
+shl_string shl_string_lower_dup(shl_string string, bool keep_capacity);
+shl_string shl_string_upper_dup(shl_string string, bool keep_capacity);
 
 #ifdef __cplusplus
 }
@@ -91,6 +104,8 @@ bool shl_string_appends_growth(shl_string* string, shl_string source, shl_string
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
+
+#define shl_string_for_each_safe(string, tmp, idx_name) for(size_t idx_name = 0, char* tmp = string.data[idx_name]; idx_name < *string.length; idx_name++, tmp = string.data[idx_name])
 
 shl_string shl_string_empty(void) {
 	shl_string empty = { NULL, NULL, NULL, SHL_STRING_GROW_LEAP };
@@ -113,7 +128,7 @@ shl_string shl_string_create(const char* contents, shl_size_t capasity) {
 	}
 	size_t strer_len = strer_cap / sizeof(char);
 
-	size_t* alloc = (size_t*)malloc(strer_cap + (2 * sizeof(size_t)) + sizeof(char));
+	size_t* alloc = malloc(strer_cap + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return shl_string_empty(); }
 	
 	string.data = (char*)alloc + (2 * sizeof(size_t));
@@ -143,12 +158,12 @@ void shl_string_free(shl_string* string) {
 	string->growth = SHL_STRING_GROW_LEAP;
 }
 
-shl_string shl_string_duplicate(shl_string string, bool cap_is_len) {
+shl_string shl_string_duplicate(shl_string string, bool keep_capacity) {
 	if(!string.data || !string.capacity || !string.length || *string.length > *string.capacity) { errno = EINVAL; return shl_string_empty(); }
 
-	size_t capacity = cap_is_len ? *string.length : *string.capacity;
+	size_t capacity = keep_capacity ? *string.length : *string.capacity;
 
-	size_t* alloc = (size_t*)malloc(capacity + (2 * sizeof(size_t)) + sizeof(char));
+	size_t* alloc = malloc(capacity + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return shl_string_empty(); }
 
 	char* alloStr = (char*)alloc + (2 * sizeof(size_t));
@@ -198,7 +213,7 @@ bool shl_string_tighten(shl_string* string) {
 
 	size_t length = *string->length;
 
-	size_t* alloc = (size_t*)realloc((void*)string->capacity, length + (2 * sizeof(size_t)) + sizeof(char));
+	size_t* alloc = realloc((void*)string->capacity, length + (2 * sizeof(size_t)) + sizeof(char));
 	if(!alloc) { errno = ENOMEM; return false; }
 
 	alloc[0] = length;
@@ -211,12 +226,12 @@ bool shl_string_tighten(shl_string* string) {
 	return true;
 }
 
-bool shl_string_clear(shl_string* string, bool keepCapacity) {
+bool shl_string_clear(shl_string* string, bool keep_capacity) {
 	if(!string) { errno = EINVAL; return false; }
 	if(!string->capacity) { return true; }
 
-	if(!keepCapacity) {
-		size_t* alloc = (size_t*)realloc((void*)string->capacity, (2 * sizeof(size_t)) + sizeof(char));
+	if(!keep_capacity) {
+		size_t* alloc = realloc((void*)string->capacity, (2 * sizeof(size_t)) + sizeof(char));
 		if(!alloc) { errno = ENOMEM; return false; }
 		alloc[0] = 0;
 		alloc[1] = 0;
@@ -309,6 +324,55 @@ bool shl_string_appendc_growth(shl_string* string, char character, shl_string_gr
 bool shl_string_appends_growth(shl_string* string, shl_string source, shl_string_growth growth) {
 	if(!shl_string_append_growth(string, source.data, source.length ? *source.length : SHL_AUTO, growth)) { return false; }
 	return true;
+}
+
+shl_size_t shl_string_compare(shl_string a, shl_string b, bool data_only) {
+	if(!a.data || !a.capacity || !a.length) { errno = EINVAL; return SHL_ERROR; }
+	if(!b.data || !b.capacity || !b.length) { errno = EINVAL; return SHL_ERROR; }
+
+	size_t diff = 0;
+
+	if(!data_only) {
+		diff = *a.length > *b.length ? *a.length - *b.length : *b.length > *a.length;
+		diff += *a.capacity > *b.capacity ? *a.capacity - *b.capacity : *b.capacity > *a.capacity;
+		if(a.growth != b.growth) { diff++; }
+	}
+
+	shl_string_for_each_safe(a, o, i) {
+		shl_string_for_each_safe(b, t, j) {
+			if(o != t) { diff++; }
+		}
+	}
+
+	return diff;
+}
+
+bool shl_string_same(shl_string a, shl_string b, bool data_only) {
+	return shl_string_compare(a, b,  data_only) == 0;
+}
+
+bool shl_string_lower(shl_string* string) {
+	if(!string || !string->data || !string->length) { errno = EINVAL; return false; }
+
+	shl_string_for_each_safe(string, i) {
+		
+	}
+};
+
+bool shl_string_upper(shl_string* string);
+
+shl_string shl_string_lower_dup(shl_string string, bool keep_capacity) {
+	shl_string str = shl_string_duplicate(string, keep_capacity);
+	bool suc = shl_string_lower(&str);
+
+	return suc == true ? str : shl_string_empty();
+}
+
+shl_string shl_string_upper_dup(shl_string string, bool keep_capacity) {
+	shl_string str = shl_string_duplicate(string, keep_capacity);
+	bool suc = shl_string_upper(&str);
+
+	return suc == true ? str : shl_string_empty();
 }
 
 #endif

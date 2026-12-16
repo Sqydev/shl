@@ -36,6 +36,7 @@
 #ifndef SHL_STRING_INCLUDED
 #define SHL_STRING_INCLUDED
 
+#include <ctype.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -105,7 +106,9 @@ shl_string shl_string_upper_dup(shl_string string, bool keep_capacity);
 #include <string.h>
 #include <stdlib.h>
 
-#define shl_string_for_each_safe(string, tmp, idx_name) for(size_t idx_name = 0, char* tmp = string.data[idx_name]; idx_name < *string.length; idx_name++, tmp = string.data[idx_name])
+#define shl_string_for_each_safe(string, tmp, idx_name) \
+    for(size_t idx_name = 0; idx_name < *(string)->length; idx_name++) \
+        for(char *tmp = &(string)->data[idx_name]; tmp; tmp = NULL)
 
 shl_string shl_string_empty(void) {
 	shl_string empty = { NULL, NULL, NULL, SHL_STRING_GROW_LEAP };
@@ -338,8 +341,8 @@ shl_size_t shl_string_compare(shl_string a, shl_string b, bool data_only) {
 		if(a.growth != b.growth) { diff++; }
 	}
 
-	shl_string_for_each_safe(a, o, i) {
-		shl_string_for_each_safe(b, t, j) {
+	shl_string_for_each_safe(&a, o, i) {
+		shl_string_for_each_safe(&b, t, j) {
 			if(o != t) { diff++; }
 		}
 	}
@@ -354,12 +357,22 @@ bool shl_string_same(shl_string a, shl_string b, bool data_only) {
 bool shl_string_lower(shl_string* string) {
 	if(!string || !string->data || !string->length) { errno = EINVAL; return false; }
 
-	shl_string_for_each_safe(string, i) {
-		
+	shl_string_for_each_safe(string, tmp, i) {
+		*tmp = tolower(*tmp);
 	}
-};
 
-bool shl_string_upper(shl_string* string);
+	return true;
+}
+
+bool shl_string_upper(shl_string* string) {
+	if(!string || !string->data || !string->length) { errno = EINVAL; return false; }
+
+	shl_string_for_each_safe(string, tmp, i) {
+		*tmp = toupper(*tmp);
+	}
+
+	return true;
+}
 
 shl_string shl_string_lower_dup(shl_string string, bool keep_capacity) {
 	shl_string str = shl_string_duplicate(string, keep_capacity);

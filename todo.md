@@ -4,3 +4,6 @@ In cordor:
     dllist
     llist
     ringbuff
+
+In cordor + string:
+    join

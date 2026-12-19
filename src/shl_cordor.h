@@ -98,7 +98,32 @@ bool shl_vector_same(shl_vector a, shl_vector b, bool data_only);
 
 #ifdef SHL_CORDOR_IMPLEMENTATION
 
+shl_vector shl_vector_empty(void) { return (shl_vector){ NULL, NULL, NULL, NULL, SHL_CORDOR_GROW_LEAP }; }
 
+shl_vector shl_vector_create(size_t element_size, size_t capacity);
+void shl_vector_free(shl_vector* vector);
+
+shl_vector shl_vector_duplicate(shl_vector vector, bool keep_capacity);
+
+bool shl_vector_reserve(shl_vector* vector, size_t size);
+bool shl_vector_reserve_objective(shl_vector* vector, size_t capacity);
+bool shl_vector_tighten(shl_vector* vector);
+bool shl_vector_clear(shl_vector* vector, bool keep_capacity);
+
+bool shl_vector_append(shl_vector* vector, const void* item);
+bool shl_vector_appendm(shl_vector* vector, const void* items, size_t count);
+bool shl_vector_append_growth(shl_vector* vector, const void* item, shl_cordor_growth growth);
+bool shl_vector_appendm_growth(shl_vector* vector, const void* items, size_t count, shl_cordor_growth growth);
+
+bool shl_vector_insert(shl_vector* vector, size_t index, const void* item);
+bool shl_vector_insert_growth(shl_vector* vector, size_t index, const void* item, shl_cordor_growth growth);
+bool shl_vector_erase(shl_vector* vector, size_t index, size_t count);
+bool shl_vector_remove_last(shl_vector* vector, void* out);
+
+void* shl_vector_peek_last(shl_vector vector);
+
+size_t shl_vector_compare(shl_vector a, shl_vector b, bool data_only);
+bool shl_vector_same(shl_vector a, shl_vector b, bool data_only);
 
 #endif
 
